@@ -13,7 +13,9 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score
 
 
-# Page Configuration
+# --------------------------------------------------
+# 1. Page Configuration
+# --------------------------------------------------
 
 st.set_page_config(
     page_title="IMDB Sentiment Analysis",
@@ -31,7 +33,30 @@ st.write(
 )
 
 
-# Load Dataset and Train Models
+# --------------------------------------------------
+# 2. Text Cleaning Function
+# --------------------------------------------------
+
+def clean_text(text):
+
+    text = text.lower()
+
+    text = re.sub(r"<.*?>", " ", text)
+
+    text = text.translate(
+        str.maketrans("", "", string.punctuation)
+    )
+
+    text = re.sub(r"\s+", " ", text)
+
+    text = text.strip()
+
+    return text
+
+
+# --------------------------------------------------
+# 3. Load Dataset and Train Models
+# --------------------------------------------------
 
 project_root = Path(__file__).resolve().parent.parent
 
@@ -52,6 +77,11 @@ def load_and_train(data_file, modified_time):
         df_analysis["review"].apply(lambda x: len(x.split()))
     )
 
+    # Clean All Reviews
+    df_analysis["cleaned_review"] = (
+        df_analysis["review"].apply(clean_text)
+    )
+
     # Convert Sentiment Labels into Numbers
     df_analysis["sentiment"] = df_analysis["sentiment"].map({
         "positive": 1,
@@ -59,7 +89,7 @@ def load_and_train(data_file, modified_time):
     })
 
     # Split Dataset into Training and Testing Sets
-    x = df_analysis["review"]
+    x = df_analysis["cleaned_review"]
     y = df_analysis["sentiment"]
 
     X_train, X_test, y_train, y_test = train_test_split(
@@ -118,60 +148,51 @@ def load_and_train(data_file, modified_time):
     )
 
 
-# Check Dataset Path
+# --------------------------------------------------
+# 4. Check Dataset Path
+# --------------------------------------------------
 
 if not data_path.exists():
-    st.error(
-        f"Dataset not found: {data_path}"
-    )
+
+    st.error(f"Dataset not found: {data_path}")
+
     st.stop()
 
 
-# Load Data and Train Models
+# --------------------------------------------------
+# 5. Load Data and Train Models
+# --------------------------------------------------
 
-(
-    df,
-    df_analysis,
-    X_train,
-    X_test,
-    y_train,
-    y_test,
-    vectorizer,
-    model,
-    test_accuracy,
-    vectorizer_2,
-    model_2,
-    test_accuracy_2
-) = load_and_train(
-    str(data_path),
-    data_path.stat().st_mtime
-)
+with st.spinner("Loading dataset and training models..."):
 
-
-# Text Cleaning Function
-
-def clean_text(text):
-
-    text = text.lower()
-
-    text = re.sub(r"<.*?>", " ", text)
-
-    text = text.translate(
-        str.maketrans("", "", string.punctuation)
+    (
+        df,
+        df_analysis,
+        X_train,
+        X_test,
+        y_train,
+        y_test,
+        vectorizer,
+        model,
+        test_accuracy,
+        vectorizer_2,
+        model_2,
+        test_accuracy_2
+    ) = load_and_train(
+        str(data_path),
+        data_path.stat().st_mtime
     )
 
-    text = re.sub(r"\s+", " ", text)
 
-    text = text.strip()
-
-    return text
-
-
-# Prediction Functions
+# --------------------------------------------------
+# 6. Prediction Functions
+# --------------------------------------------------
 
 def predict_sentiment(text):
 
-    sentences_vectorized = vectorizer.transform(text)
+    cleaned_text = [clean_text(item) for item in text]
+
+    sentences_vectorized = vectorizer.transform(cleaned_text)
 
     y_prediction = model.predict(sentences_vectorized)
 
@@ -180,7 +201,9 @@ def predict_sentiment(text):
 
 def predict_sentiment_2(text):
 
-    sentences_vectorized = vectorizer_2.transform(text)
+    cleaned_text = [clean_text(item) for item in text]
+
+    sentences_vectorized = vectorizer_2.transform(cleaned_text)
 
     y_prediction = model_2.predict(sentences_vectorized)
 
@@ -188,7 +211,7 @@ def predict_sentiment_2(text):
 
 
 # --------------------------------------------------
-# Sidebar Navigation
+# 7. Sidebar Navigation
 # --------------------------------------------------
 
 st.sidebar.title("Navigation")
@@ -216,16 +239,24 @@ if section == "Dataset Exploration":
 
     st.subheader("Dataset Overview")
 
+    sentiment_counts = df["sentiment"].value_counts()
+
     col1, col2, col3 = st.columns(3)
 
     with col1:
         st.metric("Total Reviews", f"{len(df):,}")
 
     with col2:
-        st.metric("Positive Reviews", "25,000")
+        st.metric(
+            "Positive Reviews",
+            f"{sentiment_counts.get('positive', 0):,}"
+        )
 
     with col3:
-        st.metric("Negative Reviews", "25,000")
+        st.metric(
+            "Negative Reviews",
+            f"{sentiment_counts.get('negative', 0):,}"
+        )
 
     st.subheader("First Three Reviews")
 
@@ -251,14 +282,13 @@ if section == "Dataset Exploration":
 
     st.subheader("Sentiment Distribution")
 
-    sentiment_counts = df["sentiment"].value_counts()
-
     st.bar_chart(sentiment_counts)
 
     st.write(
-        """
-        The dataset contains 25,000 positive reviews
-        and 25,000 negative reviews.
+        f"""
+        The dataset contains {sentiment_counts.get('positive', 0):,}
+        positive reviews and {sentiment_counts.get('negative', 0):,}
+        negative reviews.
 
         Therefore, the dataset is balanced.
         """
@@ -305,8 +335,8 @@ elif section == "Text Preprocessing":
 
     st.write(
         """
-        Text preprocessing is performed to clean text data
-        before further analysis.
+        Text preprocessing is performed to clean the reviews
+        before converting them into numerical features.
         """
     )
 
@@ -328,19 +358,56 @@ def clean_text(text):
         language="python"
     )
 
+    st.subheader("Applying Cleaning to the Entire Dataset")
+
+    st.code(
+        '''
+df_analysis["cleaned_review"] = (
+    df_analysis["review"].apply(clean_text)
+)
+        ''',
+        language="python"
+    )
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        st.metric(
+            "Total Reviews",
+            f"{len(df_analysis):,}"
+        )
+
+    with col2:
+        st.metric(
+            "Cleaned Reviews",
+            f"{df_analysis['cleaned_review'].notna().sum():,}"
+        )
+
+    st.success(
+        "The cleaning function has been applied to the entire dataset."
+    )
+
     st.subheader("Original and Cleaned Reviews")
+
+    st.write(
+        """
+        The following examples show the original and cleaned
+        versions of the first three reviews.
+        """
+    )
 
     for index in range(3):
 
         original_review = df_analysis.iloc[index]["review"]
 
-        cleaned_review = clean_text(original_review)
+        cleaned_review = df_analysis.iloc[index]["cleaned_review"]
 
         st.markdown(f"**Review {index + 1}**")
 
         col1, col2 = st.columns(2)
 
         with col1:
+
             st.text_area(
                 "Original Review",
                 value=original_review,
@@ -350,6 +417,7 @@ def clean_text(text):
             )
 
         with col2:
+
             st.text_area(
                 "Cleaned Review",
                 value=cleaned_review,
@@ -362,8 +430,9 @@ def clean_text(text):
 
     st.info(
         """
-        The cleaning function is tested on the first three reviews.
-        The original reviews are not modified.
+        The first three reviews are displayed as examples.
+        However, the cleaning function is applied to all reviews
+        in the dataset. The original review column remains unchanged.
         """
     )
 
@@ -408,8 +477,8 @@ elif section == "Data Preparation":
 
     st.write(
         """
-        The dataset is divided into training and testing sets
-        using train_test_split.
+        The cleaned reviews are divided into training and testing
+        sets using train_test_split.
 
         - Test size: 20%
         - Random state: 42
@@ -418,6 +487,9 @@ elif section == "Data Preparation":
 
     st.code(
         """
+x = df_analysis["cleaned_review"]
+y = df_analysis["sentiment"]
+
 X_train, X_test, y_train, y_test = train_test_split(
     x,
     y,
@@ -441,7 +513,7 @@ elif section == "Model Training":
 
     st.write(
         """
-        CountVectorizer converts text reviews into numerical
+        CountVectorizer converts the cleaned reviews into numerical
         feature vectors based on word frequencies.
         """
     )
@@ -490,7 +562,7 @@ test_accuracy = accuracy_score(y_test, y_pred)
 
 
 # --------------------------------------------------
-# 5. Sentiment Prediction (Without Stop Words Removal)
+# 5. Sentiment Prediction
 # --------------------------------------------------
 
 elif section == "Sentiment Prediction":
@@ -557,15 +629,17 @@ elif section == "Sentiment Prediction":
         hide_index=True
     )
 
-    st.warning(
-        """
-        The model incorrectly classifies "not bad at all" as negative.
+    if predictions[4] == 0:
 
-        This may happen because the model uses word frequencies
-        and does not fully understand the context or the effect
-        of negation.
-        """
-    )
+        st.warning(
+            """
+            The model incorrectly classifies "not bad at all" as negative.
+
+            This may happen because the model uses word frequencies
+            and does not fully understand the context or the effect
+            of negation.
+            """
+        )
 
 
 # --------------------------------------------------
@@ -622,12 +696,14 @@ test_accuracy_2 = accuracy_score(y_test, y_pred_2)
     col1, col2 = st.columns(2)
 
     with col1:
+
         st.metric(
             "Without Stop Words Removal",
             f"{test_accuracy * 100:.2f}%"
         )
 
     with col2:
+
         st.metric(
             "With Stop Words Removal",
             f"{test_accuracy_2 * 100:.2f}%"
@@ -652,15 +728,33 @@ test_accuracy_2 = accuracy_score(y_test, y_pred_2)
 
     difference = (test_accuracy - test_accuracy_2) * 100
 
-    st.write(
-        f"""
-        By comparing the results, the model performs more
-        accurately when English stop words are not removed.
+    if difference > 0:
 
-        Removing stop words reduces the accuracy by
-        approximately **{difference:.2f} percentage points**.
-        """
-    )
+        st.write(
+            f"""
+            By comparing the results, the model performs more
+            accurately when English stop words are not removed.
+
+            Removing stop words reduces the accuracy by
+            approximately **{difference:.2f} percentage points**.
+            """
+        )
+
+    elif difference < 0:
+
+        st.write(
+            f"""
+            The model with stop words removal performs more
+            accurately by approximately **{abs(difference):.2f}
+            percentage points**.
+            """
+        )
+
+    else:
+
+        st.write(
+            "Both models achieve the same test accuracy."
+        )
 
     st.divider()
 
@@ -700,7 +794,9 @@ test_accuracy_2 = accuracy_score(y_test, y_pred_2)
 
     # Predictions for Five Example Sentences
 
-    st.subheader("Predictions for Five Example Sentences After Removing Stop Words")
+    st.subheader(
+        "Predictions for Five Example Sentences After Removing Stop Words"
+    )
 
     sentences = [
         "the movie was absolutely amazing and i loved every moment of it",
@@ -731,16 +827,18 @@ test_accuracy_2 = accuracy_score(y_test, y_pred_2)
         hide_index=True
     )
 
-    st.warning(
-        """
-        The second model also incorrectly classifies
-        "not bad at all" as negative.
+    if predictions_2[4] == 0:
 
-        One possible reason is that removing English stop words
-        removes the word "not", which changes the meaning
-        of the sentence.
+        st.warning(
+            """
+            The second model also incorrectly classifies
+            "not bad at all" as negative.
 
-        The model also relies on word frequencies and does not
-        fully understand the context of the sentence.
-        """
-    )
+            One possible reason is that removing English stop words
+            removes the word "not", which changes the meaning
+            of the sentence.
+
+            The model also relies on word frequencies and does not
+            fully understand the context of the sentence.
+            """
+        )

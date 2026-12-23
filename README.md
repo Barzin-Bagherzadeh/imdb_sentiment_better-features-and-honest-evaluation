@@ -2,7 +2,9 @@
 
 A machine learning project that uses Natural Language Processing (NLP) and Logistic Regression to classify IMDB movie reviews as **positive** or **negative**.
 
-The project explores the IMDB movie review dataset, converts textual reviews into numerical representations using `CountVectorizer`, and evaluates a Logistic Regression classifier. It also investigates the effect of removing English stop words on model performance.
+The project explores the IMDB movie review dataset, preprocesses textual reviews, converts them into numerical representations using `CountVectorizer`, and evaluates a Logistic Regression classifier. It also investigates the effect of removing English stop words on model performance.
+
+An interactive web application built with Streamlit is also included to explore the dataset and make sentiment predictions.
 
 ## Table of Contents
 
@@ -38,6 +40,7 @@ The main objectives of this project are to:
 - Examine the distribution of positive and negative reviews.
 - Investigate the distribution of review lengths.
 - Implement a basic text-cleaning function using Python.
+- Apply text preprocessing to the entire dataset.
 - Convert textual data into numerical features using `CountVectorizer`.
 - Train a Logistic Regression classification model.
 - Evaluate the model using test accuracy.
@@ -99,9 +102,11 @@ The function applies the following operations:
 4. Replaces consecutive whitespace characters with a single space.
 5. Removes leading and trailing whitespace.
 
-The function is tested on three sample reviews to demonstrate how the cleaning operations affect the original text.
+The function is first tested on three sample reviews to demonstrate how the cleaning operations affect the original text.
 
-**Note:** In the current implementation, this function is demonstrated separately and is not applied to the entire dataset before model training.
+After testing, the function is applied to all 50,000 reviews to create a new column named `cleaned_review`.
+
+The original `review` column is preserved, while the cleaned text is used in the subsequent model training process.
 
 ### 3. Label Encoding
 
@@ -136,13 +141,15 @@ This produces:
 - 40,000 training reviews.
 - 10,000 testing reviews.
 
+The cleaned reviews in the `cleaned_review` column are used as input features, while the encoded sentiment labels are used as target values.
+
 The training set is used to fit the vectorizer and train the classification model, while the testing set is reserved for evaluating model performance.
 
 ### 5. Text Vectorization
 
 Machine learning algorithms require numerical input rather than raw text.
 
-To convert reviews into numerical representations, the project uses `CountVectorizer` from Scikit-learn.
+To convert cleaned reviews into numerical representations, the project uses `CountVectorizer` from Scikit-learn.
 
 The vectorizer is configured with:
 
@@ -170,11 +177,15 @@ After training, the model predicts sentiment labels for the vectorized test revi
 
 The predictions are compared with the actual labels using `accuracy_score()`.
 
-The model achieves an accuracy of **87.49%** on the test set.
+The model achieves an accuracy of **87.93%** on the test set.
 
 ### 8. Sentiment Prediction on New Texts
 
 A custom function named `predict_sentiment()` is implemented to generate predictions for new text inputs.
+
+Before making predictions, the input sentences are processed using the same `clean_text()` function applied during model training.
+
+The cleaned sentences are then transformed using the fitted `CountVectorizer` and passed to the trained Logistic Regression model.
 
 Five example sentences are passed to the function to examine how the trained model classifies different expressions.
 
@@ -198,6 +209,7 @@ The project is implemented in Python using the following libraries:
 | Regular Expressions (`re`) | HTML tag removal and text processing |
 | String | Punctuation removal |
 | Scikit-learn | Data splitting, feature extraction, model training, and evaluation |
+| Streamlit | Building the interactive web application |
 
 Main Scikit-learn components:
 
@@ -208,11 +220,12 @@ Main Scikit-learn components:
 
 ## Model Evaluation
 
-The first experiment uses the original text data without removing English stop words.
+The first experiment uses the cleaned text data without removing English stop words.
 
 <details>
 <summary>Model configuration</summary>
 
+- Text preprocessing: Custom `clean_text()` function applied to all reviews
 - Feature extraction: `CountVectorizer`
 - Maximum features: 10,000
 - Classification algorithm: Logistic Regression
@@ -223,7 +236,7 @@ The first experiment uses the original text data without removing English stop w
 
 </details>
 
-**Test Accuracy: 87.49%**
+**Test Accuracy: 87.93%**
 
 ## Stop Words Experiment
 
@@ -233,7 +246,7 @@ For this experiment, a new `CountVectorizer` is initialized with:
 
 `CountVectorizer(max_features=10000, stop_words='english')`
 
-The second vectorizer is fitted on the training data, and a separate Logistic Regression model is trained using the resulting features.
+The second vectorizer is fitted on the same cleaned training data, and a separate Logistic Regression model is trained using the resulting features.
 
 Both models are evaluated on the same test set.
 
@@ -241,19 +254,19 @@ Both models are evaluated on the same test set.
 
 | Experiment | Test Accuracy |
 |---|---:|
-| Without stop-word removal | 87.49% |
-| With stop-word removal | 86.98% |
+| Without stop-word removal | 87.93% |
+| With stop-word removal | 87.09% |
 
 <details>
 <summary>Interpretation of the results</summary>
 
 Removing English stop words slightly reduces the model's accuracy.
 
-The accuracy decreases by 0.51 percentage points, from 87.49% to 86.98%.
+The accuracy decreases by **0.84 percentage points**, from 87.93% to 87.09%.
 
 This suggests that some commonly occurring English words may contain useful information for sentiment classification in this dataset.
 
-However, this result applies to the specific dataset, feature extraction settings, and model configuration used in this experiment. It does not establish that keeping stop words always improves sentiment analysis performance.
+However, this result applies to the specific dataset, feature extraction settings, preprocessing steps, and model configuration used in this experiment. It does not establish that keeping stop words always improves sentiment analysis performance.
 
 </details>
 
@@ -273,21 +286,24 @@ Both models produce the following predictions:
 
 The final example is incorrectly classified by both models. This highlights a limitation of the Bag-of-Words representation when dealing with expressions involving negation.
 
+For the second model, removing English stop words may also remove the word `not`, which changes the meaning of the sentence.
+
 ## Making Predictions
 
-The trained model can be used to classify new movie reviews or other English text.
+Both trained models can be used to classify new movie reviews or other English text.
 
-The prediction process consists of two steps:
+The prediction process consists of the following steps:
 
-1. Transform the input text using the same fitted `CountVectorizer`.
-2. Pass the resulting numerical representation to the trained Logistic Regression model.
+1. Clean the input text using the same `clean_text()` function applied during model training.
+2. Transform the cleaned text using the corresponding fitted `CountVectorizer`.
+3. Pass the resulting numerical representation to the corresponding Logistic Regression model.
 
 The model returns one of two labels:
 
 - `1`: Positive
 - `0`: Negative
 
-The same process can also be performed using the second model and its corresponding vectorizer.
+The first model uses a vectorizer without stop-word removal, while the second model uses a vectorizer configured with `stop_words='english'`.
 
 ## Project Structure
 
@@ -375,7 +391,7 @@ Open the notebook:
 notebook/imdb_sentiment_analysis.ipynb
 ```
 
-Run the cells sequentially to reproduce the data analysis, preprocessing demonstration, model training, evaluation, and prediction experiments.
+Run the cells sequentially to reproduce the data analysis, text preprocessing, model training, evaluation, and prediction experiments.
 
 ### 6. Run the Streamlit Application
 
@@ -390,8 +406,9 @@ streamlit run app/app.py
 The main findings of this project are:
 
 - The dataset contains an equal number of positive and negative reviews.
-- The Logistic Regression model achieves 87.49% test accuracy using the original text representation.
-- Removing English stop words reduces test accuracy slightly to 86.98%.
+- The custom text-cleaning function is applied to all 50,000 reviews before model training.
+- The Logistic Regression model achieves **87.93%** test accuracy using the cleaned text without removing English stop words.
+- Removing English stop words reduces test accuracy slightly to **87.09%**.
 - Both models correctly classify four out of the five manually selected example sentences.
 - Both models struggle with the expression `not bad at all`, demonstrating a limitation of basic Bag-of-Words-based text classification.
 
@@ -401,7 +418,7 @@ This project is an introductory implementation of sentiment analysis and has sev
 
 - `CountVectorizer` represents text using word frequencies and does not capture word order or deeper semantic relationships.
 - The models may struggle with negation, sarcasm, and context-dependent expressions.
-- The custom `clean_text()` function is demonstrated on sample reviews but is not integrated into the model training pipeline.
+- The custom `clean_text()` function performs basic text cleaning and does not include more advanced linguistic preprocessing techniques.
 - Model evaluation is based on accuracy; additional metrics such as precision, recall, F1-score, and a confusion matrix could provide a more comprehensive evaluation.
 - The results are based on a single dataset and a single train-test split.
 

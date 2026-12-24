@@ -3,3 +3,5 @@ matplotlib
 scikit-learn
 streamlit
 jupyter
+seaborn
+joblib

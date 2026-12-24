@@ -218,7 +218,7 @@ section = st.sidebar.radio(
         "Model Training",
         "Sentiment Prediction",
         "Stop Words Experiment",
-        "Week 2: Better Features and Evaluation"
+        "Better Features and Evaluation"
     ]
 )
 
@@ -661,11 +661,11 @@ test_accuracy_2 = accuracy_score(y_test, y_pred_2)
 # 7. Week 2: Better Features and Honest Evaluation
 # --------------------------------------------------
 
-if section == "Week 2: Better Features and Evaluation":
-    st.header("7. Week 2: Better Features and Honest Evaluation")
+if section == "Better Features and Evaluation":
+    st.header("7. Better Features and Honest Evaluation")
     st.write(
         """
-        This section presents the Week 2 experiments using TF-IDF,
+        This section presents the experiments using TF-IDF,
         unigram and bigram features, model comparison, evaluation metrics,
         influential words, and error analysis.
         """
